@@ -1,0 +1,90 @@
+version: '3.9'
+
+services:
+  # RabbitMQ service for message queue communication
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "5672:5672" # RabbitMQ default port
+      - "15672:15672" # RabbitMQ management dashboard
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  # API Gateway service
+  apigateway:
+    build:
+      context: ./ApiGateway
+    container_name: apigateway
+    ports:
+      - "5000:8080"
+    depends_on:
+      - orderservice
+      - paymentservice
+      - customerservice
+      - productservice
+      - supplierservice
+
+  # Customer service container
+  customerservice:
+    build: ./CustomerService/CustomerService.Api
+    container_name: customerservice
+    expose:
+      - "8080"
+    volumes:
+      - ./CustomerService/CustomerService.Api/Data:/app/Data
+
+  # Supplier service container
+  supplierservice:
+    build: ./SupplierService/SupplierService.Api
+    container_name: supplierservice
+    expose:
+      - "8080"
+    volumes:
+      - ./SupplierService/SupplierService.Api/Data:/app/Data
+
+  # Product service container
+  productservice:
+    build: ./ProductService/ProductService.Api
+    container_name: productservice
+    expose:
+      - "8080"
+    volumes:
+      - ./ProductService/ProductService.Api/Data:/app/Data
+
+  # Order service container
+  orderservice:
+    build: ./OrderService/OrderService.Api
+    container_name: orderservice
+    expose:
+      - "8080"
+    depends_on:
+      - customerservice
+      - productservice
+      - rabbitmq
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    volumes:
+      - ./OrderService/OrderService.Api/Data:/app/Data
+
+  # Payment service container
+  paymentservice:
+    build: ./PaymentService/PaymentService.Api
+    container_name: paymentservice
+    expose:
+      - "8080"
+    depends_on:
+      - orderservice
+      - rabbitmq
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    volumes:
+      - ./PaymentService/PaymentService.Api/Data:/app/Data
